@@ -1,64 +1,91 @@
-
-# ============================================
-# Healthcare Information Retrieval Project
-# Part A: Spark Positional Index
-# ============================================
-
-# 1. Import required libraries
-
 import os
 import sys
 import json
+import re
 
-# os: Used to work with file paths and names.
-# sys: Used to get the current Python executable path.
-# json: Used to save the positional index as a JSON file.
+from pyspark.sql import SparkSession
 
 
-# 2. Configure Python for Spark
+# 2. Configure project paths
 
-# Tell Spark to use the Python interpreter
-# from the current virtual environment.
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+DATA_DIR = os.environ.get(
+    "IR_DATA_DIR",
+    os.path.join(BASE_DIR, "data")
+)
+
+OUTPUT_DIR = os.environ.get(
+    "IR_OUTPUT_DIR",
+    os.path.join(BASE_DIR, "output")
+)
+
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+
+# 3. Configure Python for Spark
+
 os.environ["PYSPARK_PYTHON"] = sys.executable
 os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
 
 
-# 3. Create Spark Session
+# 4. Document sorting function
 
-from pyspark.sql import SparkSession
+def document_sort_key(item):
+    """
+    Sort document names naturally.
+
+    Examples:
+    d1, d2, d10
+    doc1, doc2, doc10
+    mathematics, programming
+    """
+
+    return [
+        int(part) if part.isdigit() else part.lower()
+        for part in re.split(r"(\d+)", item)
+    ]
+
+
+# 5. Create Spark Session
 
 spark = (
     SparkSession.builder
     .master("local[2]")
-    .appName("HealthcareIR_PositionalIndex")
+    .appName("InformationRetrieval_PositionalIndex")
     .getOrCreate()
 )
 
-# Reduce unnecessary Spark log messages.
 spark.sparkContext.setLogLevel("ERROR")
 
-# Get Spark Context to work with RDDs.
 sc = spark.sparkContext
 
 
-# 4. Read all documents using wholeTextFiles()
+# 6. Read all TXT documents
 
-# Each file is read as a pair:
-# (file_path, file_content)
 documents_data = []
 
-for file_name in sorted(os.listdir("data")):
-    if file_name.endswith(".txt"):
-        file_path = os.path.join("data", file_name)
+for file_name in sorted(os.listdir(DATA_DIR), key=document_sort_key):
+
+    if file_name.lower().endswith(".txt"):
+
+        file_path = os.path.join(DATA_DIR, file_name)
 
         with open(file_path, "r", encoding="utf-8") as file:
             content = file.read()
 
         documents_data.append((file_path, content))
 
+
+if not documents_data:
+    spark.stop()
+    raise ValueError(f"No TXT documents found in: {DATA_DIR}")
+
+
 documents = sc.parallelize(documents_data)
 
-# Calculate the word count for each document.
+
+# 7. Calculate word count for each document
 
 document_word_counts = (
     documents
@@ -68,58 +95,42 @@ document_word_counts = (
             len(doc[1].split())
         )
     )
-    .sortBy(
-        lambda item: int(item[0][1:])
+    .sortBy(lambda item: document_sort_key(item[0]))
 )
 
-)
+word_counts = document_word_counts.collect()
 
 print("\nDocument Word Counts:\n")
 
-for doc_id, word_count in document_word_counts.collect():
+for doc_id, word_count in word_counts:
     print(f"{doc_id}: {word_count}")
 
-print(
-    "\nTotal Word Count:",
-    sum(
-        count
-        for _, count in document_word_counts.collect()
-    )
-)
+print("\nTotal Word Count:", sum(count for _, count in word_counts))
 
 
-# 5. Extract terms and their positions
+# 8. Extract terms and their positions
 
 def extract_positions(document):
 
-    # Get the file path and its content.
     path, content = document
 
-    # Extract the document ID from the file name.
-    # Example: data/d5.txt -> d5
     doc_id = os.path.splitext(os.path.basename(path))[0]
 
-    # Convert all terms to lowercase and split the content.
     terms = content.lower().split()
 
-    # Assign a position to each term, starting from 1.
-    # Output format: ((term, doc_id), position)
     return [
         ((term, doc_id), position)
         for position, term in enumerate(terms, start=1)
     ]
 
 
-# 6. Apply extract_positions to all documents
+# 9. Apply extract_positions to all documents
 
-# flatMap creates one output record for every term.
 term_positions = documents.flatMap(extract_positions)
 
 
-# 7. Group all positions of the same term in the same document
+# 10. Group positions of the same term in the same document
 
-# Example:
-# ((patient, d5), [1, 3, 7])
 term_doc_positions = (
     term_positions
     .groupByKey()
@@ -127,13 +138,8 @@ term_doc_positions = (
 )
 
 
-# 8. Group documents belonging to the same term
+# 11. Group documents belonging to the same term
 
-# Convert:
-# ((term, doc_id), positions)
-#
-# Into:
-# (term, (doc_id, positions))
 term_documents = term_doc_positions.map(
     lambda item: (
         item[0][0],
@@ -141,9 +147,9 @@ term_documents = term_doc_positions.map(
     )
 )
 
-# Group all documents for each term.
-# Sort document IDs numerically (d1, d2, ..., d10).
-# Sort terms alphabetically.
+
+# 12. Build the final positional index
+
 positional_index_rdd = (
     term_documents
     .groupByKey()
@@ -151,7 +157,7 @@ positional_index_rdd = (
         lambda docs: dict(
             sorted(
                 docs,
-                key=lambda item: int(item[0][1:])
+                key=lambda item: document_sort_key(item[0])
             )
         )
     )
@@ -159,20 +165,20 @@ positional_index_rdd = (
 )
 
 
-# 9. Collect the final index from Spark
+# 13. Collect the final index
 
-# Convert the RDD result into a Python dictionary.
 positional_index = dict(positional_index_rdd.collect())
 
 
-# 10. Save the positional index as a JSON file
+# 14. Save the positional index
 
-# Create the output folder if it does not exist.
-os.makedirs("output", exist_ok=True)
+output_file_path = os.path.join(
+    OUTPUT_DIR,
+    "positional_index.json"
+)
 
-# Save the index in JSON format.
 with open(
-    "output/positional_index.json",
+    output_file_path,
     "w",
     encoding="utf-8"
 ) as output_file:
@@ -185,12 +191,14 @@ with open(
     )
 
 
-# 11. Display the results
+# 15. Display results
 
-print("Total Documents:", documents.count())
+total_documents = documents.count()
+
+print("\nTotal Documents:", total_documents)
 print("Total Unique Terms:", len(positional_index))
 
-print("\nHealthcare Positional Index:\n")
+print("\nPositional Index:\n")
 
 print(
     json.dumps(
@@ -201,7 +209,7 @@ print(
 )
 
 
-# 12. Stop Spark Session
+# 16. Stop Spark Session
 
 spark.stop()
 

@@ -1,8 +1,10 @@
+
 import os
 import sys
 import json
 import csv
 import math
+import re
 from pathlib import Path
 
 from pyspark.sql import SparkSession
@@ -14,15 +16,42 @@ os.environ["PYSPARK_DRIVER_PYTHON"] = python_executable
 
 # Project paths
 BASE_DIR = Path(__file__).resolve().parent.parent
-INPUT_FILE = BASE_DIR / "output" / "positional_index.json"
-OUTPUT_DIR = BASE_DIR / "output"
 
-DOCS = [f"d{i}" for i in range(1, 11)]
+DATA_DIR = Path(
+    os.environ.get("IR_DATA_DIR", str(BASE_DIR / "data"))
+)
+
+OUTPUT_DIR = Path(
+    os.environ.get("IR_OUTPUT_DIR", str(BASE_DIR / "output"))
+)
+
+INPUT_FILE = OUTPUT_DIR / "positional_index.json"
+
+# Detect documents automatically
+def document_sort_key(name):
+    return [
+        int(part) if part.isdigit() else part.lower()
+        for part in re.split(r"(\d+)", name)
+    ]
+
+DOCS = sorted(
+    [file.stem for file in DATA_DIR.glob("*.txt")],
+    key=document_sort_key
+)
+
 N = len(DOCS)
+
+if N == 0:
+    raise ValueError(f"No TXT documents found in: {DATA_DIR}")
+
+if not INPUT_FILE.exists():
+    raise FileNotFoundError(
+        f"Positional index not found: {INPUT_FILE}"
+    )
 
 # Create Spark Session
 spark = SparkSession.builder \
-    .appName("Healthcare IR Retrieval") \
+    .appName("InformationRetrieval_Retrieval") \
     .config("spark.pyspark.python", python_executable) \
     .config("spark.pyspark.driver.python", python_executable) \
     .getOrCreate()
@@ -152,8 +181,6 @@ with open(OUTPUT_DIR / "term_statistics.csv", "w",
 
 # =====================================================================
 # MEMBER 3: TF-IDF, Document Vector Lengths, L2 Normalization
-# (uses weighted_matrix and term_statistics from Member 2's section above,
-#  at full precision, not the rounded CSV values)
 # =====================================================================
 
 # TF-IDF = Weighted TF x IDF
@@ -165,7 +192,7 @@ tfidf_matrix = {
     for term in terms
 }
 
-# Document vector length = sqrt(sum of squared TF-IDF values of the document)
+# Document vector length
 doc_lengths = {
     doc: math.sqrt(sum(tfidf_matrix[term][doc] ** 2 for term in terms))
     for doc in DOCS
@@ -174,7 +201,10 @@ doc_lengths = {
 # Normalized TF-IDF = TF-IDF / document length
 normalized_matrix = {
     term: {
-        doc: tfidf_matrix[term][doc] / doc_lengths[doc]
+        doc: (
+            tfidf_matrix[term][doc] / doc_lengths[doc]
+            if doc_lengths[doc] > 0 else 0.0
+        )
         for doc in DOCS
     }
     for term in terms
@@ -220,6 +250,8 @@ with open(OUTPUT_DIR / "normalized_tfidf.csv", "w",
         )
 
 # Member 3 validation
+print("\nDetected Documents:", N)
+
 print("\nDocument lengths:")
 for doc in DOCS:
     print(doc, f"{doc_lengths[doc]:.4f}")
@@ -227,11 +259,6 @@ for doc in DOCS:
 print("\nCheck: sum of squares of each normalized column (should be 1):")
 for doc in DOCS:
     print(doc, round(sum(normalized_matrix[t][doc] ** 2 for t in terms), 4))
-
-# =====================================================================
-# END OF MEMBER 3 SECTION
-# =====================================================================
-
 
 # Validation summary
 total_tokens = sum(
@@ -242,15 +269,20 @@ print("Number of terms:", len(terms))
 print("Total tokens:", total_tokens)
 
 print("\nSample Weighted TF values:")
-for term, doc in [("patient", "d5"), ("care", "d5"),
-                  ("monitoring", "d9")]:
-    print(
-        term, doc,
-        f"{weighted_matrix[term][doc]:.4f}"
-    )
+for term in terms:
+    for doc in DOCS:
+        if weighted_matrix[term][doc] > 0:
+            print(
+                term, doc,
+                f"{weighted_matrix[term][doc]:.4f}"
+            )
+            break
+    else:
+        continue
+    break
 
 print("\nSample DF / IDF values:")
-for term in ["patient", "medical", "care"]:
+for term in terms[:3]:
     print(
         term,
         "DF:", term_statistics[term]["DF"],
@@ -258,11 +290,14 @@ for term in ["patient", "medical", "care"]:
     )
 
 print("\nFiles written:")
-print("output/tf_matrix.csv")
-print("output/weighted_tf.csv")
-print("output/term_statistics.csv")
-print("output/tfidf.csv")
-print("output/vector_lengths.csv")
-print("output/normalized_tfidf.csv")
+for file_name in [
+    "tf_matrix.csv",
+    "weighted_tf.csv",
+    "term_statistics.csv",
+    "tfidf.csv",
+    "vector_lengths.csv",
+    "normalized_tfidf.csv"
+]:
+    print(OUTPUT_DIR / file_name)
 
 spark.stop()
