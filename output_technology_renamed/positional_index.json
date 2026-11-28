@@ -1,0 +1,164 @@
+{
+    "analysis": {
+        "tech_04": [
+            5
+        ]
+    },
+    "and": {
+        "tech_06": [
+            8
+        ]
+    },
+    "applications": {
+        "tech_02": [
+            7
+        ]
+    },
+    "artificial": {
+        "tech_05": [
+            1
+        ]
+    },
+    "cloud": {
+        "tech_07": [
+            1
+        ]
+    },
+    "computing": {
+        "tech_07": [
+            2
+        ]
+    },
+    "data": {
+        "tech_02": [
+            9
+        ],
+        "tech_03": [
+            4
+        ],
+        "tech_04": [
+            1
+        ],
+        "tech_06": [
+            6
+        ],
+        "tech_07": [
+            4
+        ]
+    },
+    "improve": {
+        "tech_02": [
+            4
+        ]
+    },
+    "improves": {
+        "tech_03": [
+            3
+        ]
+    },
+    "intelligence": {
+        "tech_05": [
+            2
+        ]
+    },
+    "learning": {
+        "tech_01": [
+            2
+        ],
+        "tech_02": [
+            2,
+            6
+        ],
+        "tech_03": [
+            2
+        ],
+        "tech_06": [
+            2,
+            10
+        ]
+    },
+    "machine": {
+        "tech_01": [
+            1
+        ],
+        "tech_02": [
+            1,
+            5
+        ],
+        "tech_03": [
+            1
+        ],
+        "tech_06": [
+            1,
+            3,
+            9
+        ]
+    },
+    "models": {
+        "tech_02": [
+            3
+        ],
+        "tech_06": [
+            4
+        ]
+    },
+    "powers": {
+        "tech_05": [
+            3
+        ]
+    },
+    "processing": {
+        "tech_03": [
+            5
+        ]
+    },
+    "research": {
+        "tech_02": [
+            8
+        ]
+    },
+    "science": {
+        "tech_04": [
+            2
+        ],
+        "tech_06": [
+            7
+        ]
+    },
+    "smart": {
+        "tech_05": [
+            4
+        ]
+    },
+    "storage": {
+        "tech_07": [
+            5
+        ]
+    },
+    "support": {
+        "tech_04": [
+            4
+        ],
+        "tech_06": [
+            5
+        ]
+    },
+    "supports": {
+        "tech_07": [
+            3
+        ]
+    },
+    "systems": {
+        "tech_02": [
+            10
+        ],
+        "tech_05": [
+            5
+        ]
+    },
+    "tools": {
+        "tech_04": [
+            3
+        ]
+    }
+}
