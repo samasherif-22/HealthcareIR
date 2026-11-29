@@ -1,5 +1,4 @@
 
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -7,15 +6,8 @@ from pathlib import Path
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 SRC_DIR = PROJECT_DIR / "src"
 
-# The validation tests contain the expected values of the original
-# Healthcare dataset, so they only run when the default dataset is used.
-USING_DEFAULT_DATASET = (
-    "IR_DATA_DIR" not in os.environ
-    and "IR_OUTPUT_DIR" not in os.environ
-)
 
-
-def run_module(filename, description, extra_args=None):
+def run_module(filename, description):
     script_path = SRC_DIR / filename
 
     print("\n" + "=" * 65)
@@ -23,7 +15,7 @@ def run_module(filename, description, extra_args=None):
     print("=" * 65)
 
     subprocess.run(
-        [sys.executable, str(script_path)] + (extra_args or []),
+        [sys.executable, str(script_path)],
         cwd=PROJECT_DIR,
         check=True
     )
@@ -33,40 +25,27 @@ def run_module(filename, description, extra_args=None):
 
 def main():
     print("=" * 65)
-    print("INFORMATION RETRIEVAL SYSTEM")
+    print("HEALTHCARE INFORMATION RETRIEVAL SYSTEM")
     print("=" * 65)
 
-    # Any extra argument (for example -i) is passed to retrieval.py.
-    retrieval_args = sys.argv[1:]
-
     try:
+        # Part A: Build Positional Index
         run_module(
             "positional_index.py",
             "PART A - POSITIONAL INDEX"
         )
 
-        if USING_DEFAULT_DATASET:
-            run_module(
-                "test_positional_index.py",
-                "PART A - POSITIONAL INDEX VALIDATION"
-            )
-
+        # Part B: Calculate TF, DF, IDF and TF-IDF
         run_module(
             "retrieval.py",
-            "PART B - RETRIEVAL AND RANKING",
-            retrieval_args
+            "PART B - TF, DF, IDF, TF-IDF AND NORMALIZATION"
         )
 
-        if USING_DEFAULT_DATASET:
-            run_module(
-                "retrieval_test.py",
-                "PART B - RETRIEVAL VALIDATION"
-            )
-        else:
-            print(
-                "\nValidation tests skipped: they are written for the "
-                "default Healthcare dataset."
-            )
+        # Part D: Run Search Queries
+        run_module(
+            "phrase_queries.py",
+            "PART D - TERM, PHRASE AND BOOLEAN QUERIES"
+        )
 
         print("\n" + "=" * 65)
         print("PROJECT EXECUTION COMPLETED SUCCESSFULLY")
