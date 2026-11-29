@@ -3,7 +3,10 @@ import streamlit as st
 import json
 import csv
 import math
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 # ==================================================
@@ -11,8 +14,16 @@ from pathlib import Path
 # ==================================================
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
-OUTPUT_DIR = BASE_DIR / "output"
+SRC_DIR = BASE_DIR / "src"
+
+# Default dataset (can be changed from the sidebar or with the same
+# environment variables used by the command-line scripts).
+DEFAULT_DATA_DIR = Path(
+    os.environ.get("IR_DATA_DIR", str(BASE_DIR / "data"))
+)
+DEFAULT_OUTPUT_DIR = Path(
+    os.environ.get("IR_OUTPUT_DIR", str(BASE_DIR / "output"))
+)
 
 st.set_page_config(
     page_title="Healthcare IR",
@@ -213,15 +224,124 @@ footer {
 # LOAD DATA
 # ==================================================
 
+def output_dir_for(data_dir):
+    """Choose the output folder that belongs to a dataset folder."""
+    data_dir = Path(data_dir).resolve()
+
+    if data_dir == DEFAULT_DATA_DIR.resolve():
+        return DEFAULT_OUTPUT_DIR
+
+    safe_name = re.sub(r"[^A-Za-z0-9]+", "_", data_dir.name).strip("_")
+
+    return BASE_DIR / f"output_{safe_name or 'dataset'}"
+
+
+def process_dataset(data_dir, output_dir):
+    """
+    Run the PySpark scripts (positional index, then retrieval) on the
+    selected dataset folder. The results are written to output_dir.
+    """
+    env = os.environ.copy()
+    env["IR_DATA_DIR"] = str(data_dir)
+    env["IR_OUTPUT_DIR"] = str(output_dir)
+
+    for script in ["positional_index.py", "retrieval.py"]:
+
+        result = subprocess.run(
+            [sys.executable, str(SRC_DIR / script)],
+            cwd=BASE_DIR,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace"
+        )
+
+        if result.returncode != 0:
+            return False, f"{script} failed:\n{result.stderr[-1500:]}"
+
+    return True, ""
+
+
+if "data_dir" not in st.session_state:
+    st.session_state["data_dir"] = str(DEFAULT_DATA_DIR)
+    st.session_state["output_dir"] = str(DEFAULT_OUTPUT_DIR)
+    st.session_state["build_id"] = 0
+
+
+# ==================================================
+# SIDEBAR: TITLE AND DATASET IMPORT
+# ==================================================
+
+with st.sidebar:
+
+    st.markdown(
+        "<h2 style='color:white'>HEALTHCARE / IR</h2>",
+        unsafe_allow_html=True
+    )
+
+    st.caption("INFORMATION RETRIEVAL SYSTEM")
+
+    st.divider()
+
+    st.caption("DATASET")
+
+    folder_text = st.text_input(
+        "Dataset folder (.txt files)",
+        value=st.session_state["data_dir"]
+    )
+
+    if st.button("Import and process dataset"):
+
+        folder = Path(folder_text.strip().strip('"')).expanduser()
+
+        if not folder.is_absolute():
+            folder = BASE_DIR / folder
+
+        if not folder.is_dir():
+
+            st.error("This folder does not exist.")
+
+        elif not list(folder.glob("*.txt")):
+
+            st.error("No .txt documents were found in this folder.")
+
+        else:
+
+            target_output = output_dir_for(folder)
+
+            with st.spinner("Running PySpark on the dataset..."):
+                ok, message = process_dataset(folder, target_output)
+
+            if ok:
+
+                st.session_state["data_dir"] = str(folder)
+                st.session_state["output_dir"] = str(target_output)
+                st.session_state["build_id"] += 1
+
+                st.success("Dataset processed successfully.")
+
+            else:
+
+                st.error("Processing failed.")
+                st.code(message)
+
+
+# ==================================================
+# LOAD DATA
+# ==================================================
+
 @st.cache_data
-def load_data():
+def load_data(data_dir, output_dir, build_id):
 
     documents = {}
 
-    if DATA_DIR.exists():
+    data_path = Path(data_dir)
+
+    if data_path.exists():
 
         file_paths = sorted(
-            DATA_DIR.glob("*.txt"),
+            data_path.glob("*.txt"),
             key=lambda path: document_sort_key(path.stem)
         )
 
@@ -230,7 +350,7 @@ def load_data():
                 encoding="utf-8"
             )
 
-    index_path = OUTPUT_DIR / "positional_index.json"
+    index_path = Path(output_dir) / "positional_index.json"
 
     if index_path.exists():
 
@@ -240,23 +360,23 @@ def load_data():
     else:
         index = {}
 
+    # IDF = log10(N / DF), computed at full precision from the index
+    # (same formula and precision as retrieval.py).
     idf = {}
 
-    idf_path = OUTPUT_DIR / "idf.csv"
+    if documents:
 
-    if idf_path.exists():
-
-        with open(idf_path, encoding="utf-8") as file:
-
-            reader = csv.DictReader(file)
-
-            for row in reader:
-                idf[row["term"]] = float(row["idf"])
+        for term, postings in index.items():
+            idf[term] = math.log10(len(documents) / len(postings))
 
     return documents, index, idf
 
 
-documents, index, idf = load_data()
+documents, index, idf = load_data(
+    st.session_state["data_dir"],
+    st.session_state["output_dir"],
+    st.session_state["build_id"]
+)
 
 # Use one consistent order throughout the application.
 docs = sorted(
@@ -442,13 +562,6 @@ def rank_documents(query, matching_docs):
 
 with st.sidebar:
 
-    st.markdown(
-        "<h2 style='color:white'>HEALTHCARE / IR</h2>",
-        unsafe_allow_html=True
-    )
-
-    st.caption("INFORMATION RETRIEVAL SYSTEM")
-
     st.divider()
 
     page = st.radio(
@@ -464,6 +577,8 @@ with st.sidebar:
     st.divider()
 
     st.caption("PROJECT STATUS")
+
+    st.caption(f"Folder: {st.session_state['data_dir']}")
 
     st.markdown(
         "Dataset loaded" if documents
@@ -501,6 +616,14 @@ and understand how the system retrieves and ranks results.
 </div>
 </div>
 """, unsafe_allow_html=True)
+
+
+if documents and not index:
+
+    st.warning(
+        "No positional index was found for this dataset. "
+        "Click 'Import and process dataset' in the sidebar."
+    )
 
 
 # ==================================================

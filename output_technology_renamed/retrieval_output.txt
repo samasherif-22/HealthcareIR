@@ -1,0 +1,228 @@
+======================================================================
+RETRIEVAL AND RANKING
+Dataset folder: C:\Users\lap shop\Downloads\HealthcareIR\test_dataset\Technology_Renamed
+Documents: 7
+======================================================================
+
+1) Term Frequency (TF)
+-----------------------------------------------------------------------------
+term            tech_01  tech_02  tech_03  tech_04  tech_05  tech_06  tech_07
+analysis              0        0        0        1        0        0        0
+and                   0        0        0        0        0        1        0
+applications          0        1        0        0        0        0        0
+artificial            0        0        0        0        1        0        0
+cloud                 0        0        0        0        0        0        1
+computing             0        0        0        0        0        0        1
+data                  0        1        1        1        0        1        1
+improve               0        1        0        0        0        0        0
+improves              0        0        1        0        0        0        0
+intelligence          0        0        0        0        1        0        0
+learning              1        2        1        0        0        2        0
+machine               1        2        1        0        0        3        0
+models                0        1        0        0        0        1        0
+powers                0        0        0        0        1        0        0
+processing            0        0        1        0        0        0        0
+research              0        1        0        0        0        0        0
+science               0        0        0        1        0        1        0
+smart                 0        0        0        0        1        0        0
+storage               0        0        0        0        0        0        1
+support               0        0        0        1        0        1        0
+supports              0        0        0        0        0        0        1
+systems               0        1        0        0        1        0        0
+tools                 0        0        0        1        0        0        0
+
+2) Weighted TF = 1 + log10(TF)
+-----------------------------------------------------------------------------
+term            tech_01  tech_02  tech_03  tech_04  tech_05  tech_06  tech_07
+analysis              0        0        0   1.0000        0        0        0
+and                   0        0        0        0        0   1.0000        0
+applications          0   1.0000        0        0        0        0        0
+artificial            0        0        0        0   1.0000        0        0
+cloud                 0        0        0        0        0        0   1.0000
+computing             0        0        0        0        0        0   1.0000
+data                  0   1.0000   1.0000   1.0000        0   1.0000   1.0000
+improve               0   1.0000        0        0        0        0        0
+improves              0        0   1.0000        0        0        0        0
+intelligence          0        0        0        0   1.0000        0        0
+learning         1.0000   1.3010   1.0000        0        0   1.3010        0
+machine          1.0000   1.3010   1.0000        0        0   1.4771        0
+models                0   1.0000        0        0        0   1.0000        0
+powers                0        0        0        0   1.0000        0        0
+processing            0        0   1.0000        0        0        0        0
+research              0   1.0000        0        0        0        0        0
+science               0        0        0   1.0000        0   1.0000        0
+smart                 0        0        0        0   1.0000        0        0
+storage               0        0        0        0        0        0   1.0000
+support               0        0        0   1.0000        0   1.0000        0
+supports              0        0        0        0        0        0   1.0000
+systems               0   1.0000        0        0   1.0000        0        0
+tools                 0        0        0   1.0000        0        0        0
+
+3) Document Frequency (DF) and IDF = log10(N / DF)
+--------------------------------
+term              DF         IDF
+analysis           1      0.8451
+and                1      0.8451
+applications       1      0.8451
+artificial         1      0.8451
+cloud              1      0.8451
+computing          1      0.8451
+data               5      0.1461
+improve            1      0.8451
+improves           1      0.8451
+intelligence       1      0.8451
+learning           4      0.2430
+machine            4      0.2430
+models             2      0.5441
+powers             1      0.8451
+processing         1      0.8451
+research           1      0.8451
+science            2      0.5441
+smart              1      0.8451
+storage            1      0.8451
+support            2      0.5441
+supports           1      0.8451
+systems            2      0.5441
+tools              1      0.8451
+
+4) TF-IDF Matrix
+-----------------------------------------------------------------------------
+term            tech_01  tech_02  tech_03  tech_04  tech_05  tech_06  tech_07
+analysis              0        0        0   0.8451        0        0        0
+and                   0        0        0        0        0   0.8451        0
+applications          0   0.8451        0        0        0        0        0
+artificial            0        0        0        0   0.8451        0        0
+cloud                 0        0        0        0        0        0   0.8451
+computing             0        0        0        0        0        0   0.8451
+data                  0   0.1461   0.1461   0.1461        0   0.1461   0.1461
+improve               0   0.8451        0        0        0        0        0
+improves              0        0   0.8451        0        0        0        0
+intelligence          0        0        0        0   0.8451        0        0
+learning         0.2430   0.3162   0.2430        0        0   0.3162        0
+machine          0.2430   0.3162   0.2430        0        0   0.3590        0
+models                0   0.5441        0        0        0   0.5441        0
+powers                0        0        0        0   0.8451        0        0
+processing            0        0   0.8451        0        0        0        0
+research              0   0.8451        0        0        0        0        0
+science               0        0        0   0.5441        0   0.5441        0
+smart                 0        0        0        0   0.8451        0        0
+storage               0        0        0        0        0        0   0.8451
+support               0        0        0   0.5441        0   0.5441        0
+supports              0        0        0        0        0        0   0.8451
+systems               0   0.5441        0        0   0.5441        0        0
+tools                 0        0        0   0.8451        0        0        0
+
+5) Document Vector Lengths
+------------------------
+tech_01          0.3437
+tech_02          1.7193
+tech_03          1.2521
+tech_04          1.4289
+tech_05          1.7756
+tech_06          1.3610
+tech_07          1.6965
+
+6) Normalized TF-IDF Matrix
+-----------------------------------------------------------------------------
+term            tech_01  tech_02  tech_03  tech_04  tech_05  tech_06  tech_07
+analysis              0        0        0   0.5914        0        0        0
+and                   0        0        0        0        0   0.6209        0
+applications          0   0.4915        0        0        0        0        0
+artificial            0        0        0        0   0.4759        0        0
+cloud                 0        0        0        0        0        0   0.4981
+computing             0        0        0        0        0        0   0.4981
+data                  0   0.0850   0.1167   0.1023        0   0.1074   0.0861
+improve               0   0.4915        0        0        0        0        0
+improves              0        0   0.6749        0        0        0        0
+intelligence          0        0        0        0   0.4759        0        0
+learning         0.7071   0.1839   0.1941        0        0   0.2323        0
+machine          0.7071   0.1839   0.1941        0        0   0.2638        0
+models                0   0.3165        0        0        0   0.3997        0
+powers                0        0        0        0   0.4759        0        0
+processing            0        0   0.6749        0        0        0        0
+research              0   0.4915        0        0        0        0        0
+science               0        0        0   0.3808        0   0.3997        0
+smart                 0        0        0        0   0.4759        0        0
+storage               0        0        0        0        0        0   0.4981
+support               0        0        0   0.3808        0   0.3997        0
+supports              0        0        0        0        0        0   0.4981
+systems               0   0.3165        0        0   0.3064        0        0
+tools                 0        0        0   0.5914        0        0        0
+
+Check: sum of squares of each normalized column (should be 1):
+tech_01          1.0000
+tech_02          1.0000
+tech_03          1.0000
+tech_04          1.0000
+tech_05          1.0000
+tech_06          1.0000
+tech_07          1.0000
+
+Number of terms: 23
+Total tokens: 42
+
+======================================================================
+TERM QUERIES
+======================================================================
+
+Term Query: patient
+Matching Documents and Positions:
+  No matching documents found.
+Query Vector:
+  (no query word exists in the index)
+Similarity Scores and Ranking:
+  No matching documents.
+
+Term Query: medical
+Matching Documents and Positions:
+  No matching documents found.
+Query Vector:
+  (no query word exists in the index)
+Similarity Scores and Ranking:
+  No matching documents.
+
+Term Query: hospital
+Matching Documents and Positions:
+  No matching documents found.
+Query Vector:
+  (no query word exists in the index)
+Similarity Scores and Ranking:
+  No matching documents.
+
+======================================================================
+PHRASE QUERIES
+======================================================================
+
+Phrase Query: "patient care"
+Matching Documents and Starting Positions:
+  No matching documents found.
+Query Vector:
+  (no query word exists in the index)
+Similarity Scores and Ranking:
+  No matching documents.
+
+Phrase Query: "medical research"
+Matching Documents and Starting Positions:
+  No matching documents found.
+Query Vector:
+  research: 1.0000
+Similarity Scores and Ranking:
+  No matching documents.
+
+======================================================================
+BOOLEAN QUERIES
+======================================================================
+
+Boolean Query: "patient care" AND "medical research"
+Matching Documents: []
+Query Vector:
+  research: 1.0000
+Similarity Scores and Ranking:
+  No matching documents.
+
+Boolean Query: "patient care" AND NOT "medical research"
+Matching Documents: []
+Query Vector:
+  (no query word exists in the index)
+Similarity Scores and Ranking:
+  No matching documents.

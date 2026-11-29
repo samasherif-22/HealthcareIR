@@ -64,11 +64,12 @@ HealthcareIR/
 │   └── Results for renamed documents
 │
 └── src/
-    ├── positional_index.py
-    ├── retrieval.py
-    ├── phrase_queries.py
-    ├── app.py
-    └── main.py
+    ├── positional_index.py        # Part A: PySpark positional index
+    ├── retrieval.py               # Part B: TF, DF/IDF, TF-IDF, queries, ranking
+    ├── app.py                     # Streamlit GUI (bonus)
+    ├── main.py                    # Runs the whole project
+    ├── test_positional_index.py   # Validation (Healthcare dataset)
+    └── retrieval_test.py          # Validation (Healthcare dataset)
 ```
 
 ## How the System Works
@@ -159,24 +160,62 @@ python src/positional_index.py
 This reads the documents from the default `data/` folder and saves:
 
 ```text
-output/positional_index.json
+output/positional_index.json   (used by the next steps)
+output/positional_index.txt    (readable version: term: d1:[..], d5:[..])
 ```
 
-### Step 2: Calculate Retrieval Statistics
+### Step 2: Retrieval, Tables, Queries and Ranking
 
 ```bash
 python src/retrieval.py
 ```
 
-This generates the TF, Weighted TF, DF, IDF, TF-IDF, vector length, and normalized TF-IDF outputs.
+This calculates TF, Weighted TF, DF, IDF, TF-IDF, document vector lengths
+and normalized TF-IDF, displays all the tables, runs the sample term, phrase
+and Boolean (AND / AND NOT) queries with similarity scores and ranking, and
+saves everything that was displayed to:
 
-### Step 3: Run Queries and Ranking
-
-```bash
-python src/phrase_queries.py
+```text
+output/retrieval_output.txt
 ```
 
-This performs the configured sample queries, Boolean operations, cosine similarity calculations, and document ranking.
+### Step 3: Type your own queries (interactive mode)
+
+```bash
+python src/retrieval.py -i
+```
+
+Examples of what can be typed (write `AND` / `AND NOT` in capital letters):
+
+```text
+hospital                                  -> term query
+patient care                              -> phrase query
+patient care AND medical research         -> Boolean AND
+patient care AND NOT medical research     -> Boolean AND NOT
+exit                                      -> quit
+```
+
+### Run the whole project with one command
+
+```bash
+python src/main.py
+```
+
+Add `-i` (`python src/main.py -i`) to open the interactive mode at the end.
+The validation tests contain the expected values of the Healthcare dataset,
+so `main.py` runs them only when the default dataset is used.
+
+### Graphical User Interface (bonus)
+
+```bash
+python -m streamlit run src/app.py
+```
+
+In the sidebar, write the path of any folder that contains `.txt` documents
+and click **Import and process dataset**. The GUI runs the same PySpark
+scripts on that folder (results are saved in a separate `output_<folder>`
+folder) and then supports term search, phrase search and Boolean search with
+similarity scores and ranking.
 
 ---
 
@@ -207,7 +246,7 @@ Configure sample queries:
 $env:IR_SAMPLE_PHRASES = "machine learning;data science"
 $env:IR_SINGLE_TERM_QUERIES = "machine;learning;cloud"
 
-python src/phrase_queries.py
+python src/retrieval.py
 ```
 
 ### Example: Different Document Names and Count
@@ -224,7 +263,6 @@ $env:IR_OUTPUT_DIR = Join-Path (Get-Location) "output_technology_renamed"
 
 python src/positional_index.py
 python src/retrieval.py
-python src/phrase_queries.py
 ```
 
 These tests demonstrate that the system does not depend on fixed document IDs, file names, or a specific dataset domain.
@@ -238,12 +276,14 @@ The system generates the following files:
 | File | Description |
 |---|---|
 | `positional_index.json` | Stores terms, document IDs, and positions |
+| `positional_index.txt` | Readable version of the positional index |
 | `tf_matrix.csv` | Term Frequency matrix |
 | `weighted_tf.csv` | Weighted Term Frequency matrix |
 | `term_statistics.csv` | Term statistics including DF and IDF |
 | `tfidf.csv` | TF-IDF matrix |
 | `vector_lengths.csv` | Document vector lengths |
 | `normalized_tfidf.csv` | Normalized TF-IDF matrix |
+| `retrieval_output.txt` | All displayed tables, query results, similarity scores and rankings |
 
 ## Testing and Validation
 

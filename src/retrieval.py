@@ -249,45 +249,314 @@ with open(OUTPUT_DIR / "normalized_tfidf.csv", "w",
             ]
         )
 
-# Member 3 validation
-print("\nDetected Documents:", N)
+# =====================================================================
+# PART B: DISPLAY OF RESULTS
+# Everything printed below is also saved to retrieval_output.txt
+# =====================================================================
 
-print("\nDocument lengths:")
-for doc in DOCS:
-    print(doc, f"{doc_lengths[doc]:.4f}")
+report_lines = []
 
-print("\nCheck: sum of squares of each normalized column (should be 1):")
-for doc in DOCS:
-    print(doc, round(sum(normalized_matrix[t][doc] ** 2 for t in terms), 4))
 
-# Validation summary
-total_tokens = sum(
-    sum(row.values()) for row in tf_matrix.values()
-)
+def out(text=""):
+    print(text)
+    report_lines.append(text)
 
-print("Number of terms:", len(terms))
-print("Total tokens:", total_tokens)
 
-print("\nSample Weighted TF values:")
+def fmt4(value):
+    return f"{value:.4f}" if value else "0"
+
+
+TERM_W = max(14, max(len(t) for t in terms) + 2)
+COL_W = max(9, max(len(d) for d in DOCS) + 2)
+
+
+def show_matrix(title, matrix, fmt):
+    out(f"\n{title}")
+    out("-" * (TERM_W + COL_W * len(DOCS)))
+    out(f"{'term':<{TERM_W}}" + "".join(f"{d:>{COL_W}}" for d in DOCS))
+    for term in terms:
+        out(
+            f"{term:<{TERM_W}}"
+            + "".join(f"{fmt(matrix[term][d]):>{COL_W}}" for d in DOCS)
+        )
+
+
+out("=" * 70)
+out("RETRIEVAL AND RANKING")
+out(f"Dataset folder: {DATA_DIR}")
+out(f"Documents: {N}")
+out("=" * 70)
+
+show_matrix("1) Term Frequency (TF)", tf_matrix, str)
+show_matrix("2) Weighted TF = 1 + log10(TF)", weighted_matrix, fmt4)
+
+out("\n3) Document Frequency (DF) and IDF = log10(N / DF)")
+out("-" * (TERM_W + 18))
+out(f"{'term':<{TERM_W}}{'DF':>6}{'IDF':>12}")
 for term in terms:
-    for doc in DOCS:
-        if weighted_matrix[term][doc] > 0:
-            print(
-                term, doc,
-                f"{weighted_matrix[term][doc]:.4f}"
-            )
-            break
-    else:
-        continue
-    break
-
-print("\nSample DF / IDF values:")
-for term in terms[:3]:
-    print(
-        term,
-        "DF:", term_statistics[term]["DF"],
-        "IDF:", f'{term_statistics[term]["IDF"]:.4f}'
+    out(
+        f"{term:<{TERM_W}}{term_statistics[term]['DF']:>6}"
+        f"{term_statistics[term]['IDF']:>12.4f}"
     )
+
+show_matrix("4) TF-IDF Matrix", tfidf_matrix, fmt4)
+
+out("\n5) Document Vector Lengths")
+out("-" * 24)
+for doc in DOCS:
+    out(f"{doc:<{COL_W + 4}}{doc_lengths[doc]:>10.4f}")
+
+show_matrix("6) Normalized TF-IDF Matrix", normalized_matrix, fmt4)
+
+out("\nCheck: sum of squares of each normalized column (should be 1):")
+for doc in DOCS:
+    total = sum(normalized_matrix[t][doc] ** 2 for t in terms)
+    out(f"{doc:<{COL_W + 4}}{total:>10.4f}")
+
+total_tokens = sum(sum(row.values()) for row in tf_matrix.values())
+out(f"\nNumber of terms: {len(terms)}")
+out(f"Total tokens: {total_tokens}")
+
+
+# =====================================================================
+# QUERIES: term, phrase and Boolean (AND / AND NOT)
+# Uses the TF-IDF values computed above (no recalculation).
+# =====================================================================
+
+idf = {term: term_statistics[term]["IDF"] for term in terms}
+
+
+def search_term(term):
+    return positional_index.get(term.lower().strip(), {})
+
+
+def search_phrase(phrase):
+    """A phrase matches when its words appear in consecutive positions."""
+    words = phrase.lower().split()
+
+    if not words or words[0] not in positional_index:
+        return {}
+
+    result = {}
+
+    for doc_id, positions in positional_index[words[0]].items():
+        starts = []
+
+        for start in positions:
+            ok = True
+
+            for i in range(1, len(words)):
+                word = words[i]
+
+                if (
+                    word not in positional_index
+                    or doc_id not in positional_index[word]
+                    or (start + i) not in positional_index[word][doc_id]
+                ):
+                    ok = False
+                    break
+
+            if ok:
+                starts.append(start)
+
+        if starts:
+            result[doc_id] = starts
+
+    return result
+
+
+def create_query_vector(phrase):
+    vector = {
+        word: idf[word]
+        for word in phrase.lower().split()
+        if word in idf
+    }
+
+    length = math.sqrt(sum(value ** 2 for value in vector.values()))
+
+    if length == 0:
+        return {}
+
+    return {word: value / length for word, value in vector.items()}
+
+
+def cosine_similarity(query_vector, doc_id):
+    score = sum(
+        weight * normalized_matrix[word][doc_id]
+        for word, weight in query_vector.items()
+    )
+    return max(0.0, min(1.0, score))
+
+
+def rank_docs(query_vector, doc_ids):
+    results = [(doc, cosine_similarity(query_vector, doc)) for doc in doc_ids]
+    results.sort(key=lambda item: (-item[1], document_sort_key(item[0])))
+    return results
+
+
+def show_query_vector(query_vector):
+    out("Query Vector:")
+    if not query_vector:
+        out("  (no query word exists in the index)")
+    for word, weight in query_vector.items():
+        out(f"  {word}: {weight:.4f}")
+
+
+def show_ranking(results):
+    out("Similarity Scores and Ranking:")
+    if not results:
+        out("  No matching documents.")
+    for rank, (doc_id, score) in enumerate(results, start=1):
+        out(f"  {rank}. {doc_id}: {score:.4f}")
+
+
+def run_term_query(term):
+    out(f"\nTerm Query: {term}")
+    out("Matching Documents and Positions:")
+    matches = search_term(term)
+    if matches:
+        for doc_id, positions in sorted(
+            matches.items(), key=lambda item: document_sort_key(item[0])
+        ):
+            out(f"  {doc_id}: {positions}")
+    else:
+        out("  No matching documents found.")
+    query_vector = create_query_vector(term)
+    show_query_vector(query_vector)
+    show_ranking(rank_docs(query_vector, matches.keys()))
+
+
+def run_phrase_query(phrase):
+    out(f'\nPhrase Query: "{phrase}"')
+    matches = search_phrase(phrase)
+    out("Matching Documents and Starting Positions:")
+    if matches:
+        for doc_id, starts in sorted(
+            matches.items(), key=lambda item: document_sort_key(item[0])
+        ):
+            out(f"  {doc_id}: {starts}")
+    else:
+        out("  No matching documents found.")
+    query_vector = create_query_vector(phrase)
+    show_query_vector(query_vector)
+    show_ranking(rank_docs(query_vector, matches.keys()))
+
+
+def run_boolean_query(phrase1, phrase2, operator):
+    """operator is 'AND' or 'AND NOT'."""
+    docs1 = set(search_phrase(phrase1))
+    docs2 = set(search_phrase(phrase2))
+
+    if operator == "AND":
+        matching = docs1 & docs2
+        ranking_text = phrase1 + " " + phrase2
+    else:
+        matching = docs1 - docs2
+        ranking_text = phrase1
+
+    out(f'\nBoolean Query: "{phrase1}" {operator} "{phrase2}"')
+    out(
+        "Matching Documents: "
+        f"{sorted(matching, key=document_sort_key)}"
+    )
+    query_vector = create_query_vector(ranking_text)
+    show_query_vector(query_vector)
+    show_ranking(rank_docs(query_vector, matching))
+
+
+# Sample queries (can be changed with environment variables)
+sample_phrases = [
+    p.strip() for p in os.environ.get(
+        "IR_SAMPLE_PHRASES", "patient care;medical research"
+    ).split(";") if p.strip()
+]
+
+sample_terms = [
+    t.strip() for t in os.environ.get(
+        "IR_SINGLE_TERM_QUERIES", "patient;medical;hospital"
+    ).split(";") if t.strip()
+]
+
+out("\n" + "=" * 70)
+out("TERM QUERIES")
+out("=" * 70)
+for term in sample_terms:
+    run_term_query(term)
+
+out("\n" + "=" * 70)
+out("PHRASE QUERIES")
+out("=" * 70)
+for phrase in sample_phrases:
+    run_phrase_query(phrase)
+
+out("\n" + "=" * 70)
+out("BOOLEAN QUERIES")
+out("=" * 70)
+if len(sample_phrases) >= 2:
+    run_boolean_query(sample_phrases[0], sample_phrases[1], "AND")
+    run_boolean_query(sample_phrases[0], sample_phrases[1], "AND NOT")
+else:
+    out("Boolean queries need at least two sample phrases.")
+
+# Save everything that was displayed.
+with open(OUTPUT_DIR / "retrieval_output.txt", "w", encoding="utf-8") as file:
+    file.write("\n".join(report_lines) + "\n")
+
+
+# =====================================================================
+# INTERACTIVE MODE:  python src/retrieval.py -i
+# The user types queries. Examples:
+#   hospital                      -> term query
+#   patient care                  -> phrase query
+#   patient care AND medical research
+#   patient care AND NOT medical research
+# =====================================================================
+
+def parse_and_run(text):
+    # Operators must be written in capital letters, because words such as
+    # "and" can also be normal terms inside the documents.
+    if " AND NOT " in text:
+        position = text.index(" AND NOT ")
+        run_boolean_query(
+            text[:position].strip(),
+            text[position + len(" AND NOT "):].strip(),
+            "AND NOT"
+        )
+    elif " AND " in text:
+        position = text.index(" AND ")
+        run_boolean_query(
+            text[:position].strip(),
+            text[position + len(" AND "):].strip(),
+            "AND"
+        )
+    elif len(text.split()) == 1:
+        run_term_query(text)
+    else:
+        run_phrase_query(text)
+
+
+if "-i" in sys.argv or "--interactive" in sys.argv:
+    print("\n" + "=" * 70)
+    print("INTERACTIVE QUERY MODE  (type 'exit' to quit)")
+    print("  one word            -> term query")
+    print("  several words      -> phrase query")
+    print("  A AND B             -> Boolean AND  (write AND in capitals)")
+    print("  A AND NOT B         -> Boolean AND NOT (capitals)")
+    print("=" * 70)
+
+    while True:
+        try:
+            user_query = input("\nQuery> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            break
+
+        if user_query.lower() in ("exit", "quit", "q"):
+            break
+
+        if not user_query:
+            continue
+
+        parse_and_run(user_query)
 
 print("\nFiles written:")
 for file_name in [
@@ -296,7 +565,8 @@ for file_name in [
     "term_statistics.csv",
     "tfidf.csv",
     "vector_lengths.csv",
-    "normalized_tfidf.csv"
+    "normalized_tfidf.csv",
+    "retrieval_output.txt"
 ]:
     print(OUTPUT_DIR / file_name)
 

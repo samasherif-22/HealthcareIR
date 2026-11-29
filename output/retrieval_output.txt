@@ -1,0 +1,298 @@
+======================================================================
+RETRIEVAL AND RANKING
+Dataset folder: C:\Users\lap shop\Downloads\HealthcareIR\data
+Documents: 10
+======================================================================
+
+1) Term Frequency (TF)
+--------------------------------------------------------------------------------------------------------
+term                 d1       d2       d3       d4       d5       d6       d7       d8       d9      d10
+and                   0        0        0        0        0        0        0        1        0        0
+care                  1        0        0        0        2        1        0        0        1        0
+careful               0        1        0        0        0        0        0        0        0        0
+clinical              0        0        0        0        0        0        1        1        0        1
+data                  0        0        0        0        0        0        0        1        0        0
+health                0        0        0        0        0        0        0        0        0        1
+hospital              0        0        0        0        0        1        0        0        0        0
+improve               0        0        0        0        0        0        0        0        0        1
+improves              0        0        1        0        0        0        0        0        0        0
+information           0        0        0        0        0        0        0        0        0        1
+medical               0        0        1        1        1        0        0        1        0        1
+monitoring            0        1        0        0        0        0        0        0        2        0
+needs                 0        1        0        0        0        0        0        0        0        0
+patient               1        1        0        1        3        1        1        1        2        1
+provide               0        0        0        0        0        1        0        0        0        0
+records               0        0        0        0        0        0        0        1        0        1
+recovery              0        0        0        1        0        0        1        0        0        0
+research              0        0        1        0        1        0        0        1        0        0
+safety                0        1        0        0        1        0        0        0        0        1
+services              0        0        0        0        0        0        0        0        0        1
+staff                 0        0        0        0        0        1        0        0        0        0
+support               0        0        0        0        0        0        1        0        0        0
+supports              0        0        0        1        0        0        0        0        1        0
+systems               0        0        0        0        0        0        0        0        0        1
+teams                 0        0        0        0        0        0        1        0        0        0
+through               0        0        0        0        0        0        1        0        0        0
+treatment             0        0        1        1        0        0        1        0        0        0
+uses                  0        0        0        0        0        0        0        1        0        0
+
+2) Weighted TF = 1 + log10(TF)
+--------------------------------------------------------------------------------------------------------
+term                 d1       d2       d3       d4       d5       d6       d7       d8       d9      d10
+and                   0        0        0        0        0        0        0   1.0000        0        0
+care             1.0000        0        0        0   1.3010   1.0000        0        0   1.0000        0
+careful               0   1.0000        0        0        0        0        0        0        0        0
+clinical              0        0        0        0        0        0   1.0000   1.0000        0   1.0000
+data                  0        0        0        0        0        0        0   1.0000        0        0
+health                0        0        0        0        0        0        0        0        0   1.0000
+hospital              0        0        0        0        0   1.0000        0        0        0        0
+improve               0        0        0        0        0        0        0        0        0   1.0000
+improves              0        0   1.0000        0        0        0        0        0        0        0
+information           0        0        0        0        0        0        0        0        0   1.0000
+medical               0        0   1.0000   1.0000   1.0000        0        0   1.0000        0   1.0000
+monitoring            0   1.0000        0        0        0        0        0        0   1.3010        0
+needs                 0   1.0000        0        0        0        0        0        0        0        0
+patient          1.0000   1.0000        0   1.0000   1.4771   1.0000   1.0000   1.0000   1.3010   1.0000
+provide               0        0        0        0        0   1.0000        0        0        0        0
+records               0        0        0        0        0        0        0   1.0000        0   1.0000
+recovery              0        0        0   1.0000        0        0   1.0000        0        0        0
+research              0        0   1.0000        0   1.0000        0        0   1.0000        0        0
+safety                0   1.0000        0        0   1.0000        0        0        0        0   1.0000
+services              0        0        0        0        0        0        0        0        0   1.0000
+staff                 0        0        0        0        0   1.0000        0        0        0        0
+support               0        0        0        0        0        0   1.0000        0        0        0
+supports              0        0        0   1.0000        0        0        0        0   1.0000        0
+systems               0        0        0        0        0        0        0        0        0   1.0000
+teams                 0        0        0        0        0        0   1.0000        0        0        0
+through               0        0        0        0        0        0   1.0000        0        0        0
+treatment             0        0   1.0000   1.0000        0        0   1.0000        0        0        0
+uses                  0        0        0        0        0        0        0   1.0000        0        0
+
+3) Document Frequency (DF) and IDF = log10(N / DF)
+--------------------------------
+term              DF         IDF
+and                1      1.0000
+care               4      0.3979
+careful            1      1.0000
+clinical           3      0.5229
+data               1      1.0000
+health             1      1.0000
+hospital           1      1.0000
+improve            1      1.0000
+improves           1      1.0000
+information        1      1.0000
+medical            5      0.3010
+monitoring         2      0.6990
+needs              1      1.0000
+patient            9      0.0458
+provide            1      1.0000
+records            2      0.6990
+recovery           2      0.6990
+research           3      0.5229
+safety             3      0.5229
+services           1      1.0000
+staff              1      1.0000
+support            1      1.0000
+supports           2      0.6990
+systems            1      1.0000
+teams              1      1.0000
+through            1      1.0000
+treatment          3      0.5229
+uses               1      1.0000
+
+4) TF-IDF Matrix
+--------------------------------------------------------------------------------------------------------
+term                 d1       d2       d3       d4       d5       d6       d7       d8       d9      d10
+and                   0        0        0        0        0        0        0   1.0000        0        0
+care             0.3979        0        0        0   0.5177   0.3979        0        0   0.3979        0
+careful               0   1.0000        0        0        0        0        0        0        0        0
+clinical              0        0        0        0        0        0   0.5229   0.5229        0   0.5229
+data                  0        0        0        0        0        0        0   1.0000        0        0
+health                0        0        0        0        0        0        0        0        0   1.0000
+hospital              0        0        0        0        0   1.0000        0        0        0        0
+improve               0        0        0        0        0        0        0        0        0   1.0000
+improves              0        0   1.0000        0        0        0        0        0        0        0
+information           0        0        0        0        0        0        0        0        0   1.0000
+medical               0        0   0.3010   0.3010   0.3010        0        0   0.3010        0   0.3010
+monitoring            0   0.6990        0        0        0        0        0        0   0.9094        0
+needs                 0   1.0000        0        0        0        0        0        0        0        0
+patient          0.0458   0.0458        0   0.0458   0.0676   0.0458   0.0458   0.0458   0.0595   0.0458
+provide               0        0        0        0        0   1.0000        0        0        0        0
+records               0        0        0        0        0        0        0   0.6990        0   0.6990
+recovery              0        0        0   0.6990        0        0   0.6990        0        0        0
+research              0        0   0.5229        0   0.5229        0        0   0.5229        0        0
+safety                0   0.5229        0        0   0.5229        0        0        0        0   0.5229
+services              0        0        0        0        0        0        0        0        0   1.0000
+staff                 0        0        0        0        0   1.0000        0        0        0        0
+support               0        0        0        0        0        0   1.0000        0        0        0
+supports              0        0        0   0.6990        0        0        0        0   0.6990        0
+systems               0        0        0        0        0        0        0        0        0   1.0000
+teams                 0        0        0        0        0        0   1.0000        0        0        0
+through               0        0        0        0        0        0   1.0000        0        0        0
+treatment             0        0   0.5229   0.5229        0        0   0.5229        0        0        0
+uses                  0        0        0        0        0        0        0   1.0000        0        0
+
+5) Document Vector Lengths
+------------------------
+d1               0.4006
+d2               1.6625
+d3               1.2796
+d4               1.1590
+d5               0.9540
+d6               1.7778
+d7               2.0093
+d8               2.0318
+d9               1.2155
+d10              2.4755
+
+6) Normalized TF-IDF Matrix
+--------------------------------------------------------------------------------------------------------
+term                 d1       d2       d3       d4       d5       d6       d7       d8       d9      d10
+and                   0        0        0        0        0        0        0   0.4922        0        0
+care             0.9935        0        0        0   0.5427   0.2238        0        0   0.3274        0
+careful               0   0.6015        0        0        0        0        0        0        0        0
+clinical              0        0        0        0        0        0   0.2602   0.2574        0   0.2112
+data                  0        0        0        0        0        0        0   0.4922        0        0
+health                0        0        0        0        0        0        0        0        0   0.4040
+hospital              0        0        0        0        0   0.5625        0        0        0        0
+improve               0        0        0        0        0        0        0        0        0   0.4040
+improves              0        0   0.7815        0        0        0        0        0        0        0
+information           0        0        0        0        0        0        0        0        0   0.4040
+medical               0        0   0.2352   0.2597   0.3156        0        0   0.1482        0   0.1216
+monitoring            0   0.4204        0        0        0        0        0        0   0.7482        0
+needs                 0   0.6015        0        0        0        0        0        0        0        0
+patient          0.1142   0.0275        0   0.0395   0.0709   0.0257   0.0228   0.0225   0.0490   0.0185
+provide               0        0        0        0        0   0.5625        0        0        0        0
+records               0        0        0        0        0        0        0   0.3440        0   0.2824
+recovery              0        0        0   0.6031        0        0   0.3479        0        0        0
+research              0        0   0.4086        0   0.5481        0        0   0.2574        0        0
+safety                0   0.3145        0        0   0.5481        0        0        0        0   0.2112
+services              0        0        0        0        0        0        0        0        0   0.4040
+staff                 0        0        0        0        0   0.5625        0        0        0        0
+support               0        0        0        0        0        0   0.4977        0        0        0
+supports              0        0        0   0.6031        0        0        0        0   0.5750        0
+systems               0        0        0        0        0        0        0        0        0   0.4040
+teams                 0        0        0        0        0        0   0.4977        0        0        0
+through               0        0        0        0        0        0   0.4977        0        0        0
+treatment             0        0   0.4086   0.4512        0        0   0.2602        0        0        0
+uses                  0        0        0        0        0        0        0   0.4922        0        0
+
+Check: sum of squares of each normalized column (should be 1):
+d1               1.0000
+d2               1.0000
+d3               1.0000
+d4               1.0000
+d5               1.0000
+d6               1.0000
+d7               1.0000
+d8               1.0000
+d9               1.0000
+d10              1.0000
+
+Number of terms: 28
+Total tokens: 60
+
+======================================================================
+TERM QUERIES
+======================================================================
+
+Term Query: patient
+Matching Documents and Positions:
+  d1: [1]
+  d2: [1]
+  d4: [4]
+  d5: [1, 3, 7]
+  d6: [4]
+  d7: [4]
+  d8: [4]
+  d9: [1, 3]
+  d10: [5]
+Query Vector:
+  patient: 1.0000
+Similarity Scores and Ranking:
+  1. d1: 0.1142
+  2. d5: 0.0709
+  3. d9: 0.0490
+  4. d4: 0.0395
+  5. d2: 0.0275
+  6. d6: 0.0257
+  7. d7: 0.0228
+  8. d8: 0.0225
+  9. d10: 0.0185
+
+Term Query: medical
+Matching Documents and Positions:
+  d3: [1]
+  d4: [1]
+  d5: [5]
+  d8: [1]
+  d10: [7]
+Query Vector:
+  medical: 1.0000
+Similarity Scores and Ranking:
+  1. d5: 0.3156
+  2. d4: 0.2597
+  3. d3: 0.2352
+  4. d8: 0.1482
+  5. d10: 0.1216
+
+Term Query: hospital
+Matching Documents and Positions:
+  d6: [1]
+Query Vector:
+  hospital: 1.0000
+Similarity Scores and Ranking:
+  1. d6: 0.5625
+
+======================================================================
+PHRASE QUERIES
+======================================================================
+
+Phrase Query: "patient care"
+Matching Documents and Starting Positions:
+  d1: [1]
+  d5: [1, 7]
+  d6: [4]
+Query Vector:
+  patient: 0.1142
+  care: 0.9935
+Similarity Scores and Ranking:
+  1. d1: 1.0000
+  2. d5: 0.5473
+  3. d6: 0.2253
+
+Phrase Query: "medical research"
+Matching Documents and Starting Positions:
+  d3: [1]
+  d5: [5]
+  d8: [1]
+Query Vector:
+  medical: 0.4989
+  research: 0.8666
+Similarity Scores and Ranking:
+  1. d5: 0.6325
+  2. d3: 0.4715
+  3. d8: 0.2970
+
+======================================================================
+BOOLEAN QUERIES
+======================================================================
+
+Boolean Query: "patient care" AND "medical research"
+Matching Documents: ['d5']
+Query Vector:
+  patient: 0.0632
+  care: 0.5495
+  medical: 0.4157
+  research: 0.7220
+Similarity Scores and Ranking:
+  1. d5: 0.8296
+
+Boolean Query: "patient care" AND NOT "medical research"
+Matching Documents: ['d1', 'd6']
+Query Vector:
+  patient: 0.1142
+  care: 0.9935
+Similarity Scores and Ranking:
+  1. d1: 1.0000
+  2. d6: 0.2253

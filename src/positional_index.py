@@ -191,7 +191,23 @@ with open(
     )
 
 
-# 15. Display results
+# 15. Save a readable version and display the results
+
+# Format: term: d1:[positions], d5:[positions], ...
+readable_lines = [
+    f"{term}: " + ", ".join(
+        f"{doc_id}:{positions}"
+        for doc_id, positions in docs_dict.items()
+    )
+    for term, docs_dict in positional_index.items()
+]
+
+with open(
+    os.path.join(OUTPUT_DIR, "positional_index.txt"),
+    "w",
+    encoding="utf-8"
+) as readable_file:
+    readable_file.write("\n".join(readable_lines) + "\n")
 
 total_documents = documents.count()
 
@@ -200,13 +216,8 @@ print("Total Unique Terms:", len(positional_index))
 
 print("\nPositional Index:\n")
 
-print(
-    json.dumps(
-        positional_index,
-        indent=4,
-        ensure_ascii=False
-    )
-)
+for line in readable_lines:
+    print(line)
 
 
 # 16. Stop Spark Session
