@@ -1,6 +1,6 @@
 ======================================================================
 RETRIEVAL AND RANKING
-Dataset folder: C:\Users\lap shop\Downloads\HealthcareIR\data
+Dataset folder: C:\Users\HP\HealthcareIR\data
 Documents: 10
 ======================================================================
 

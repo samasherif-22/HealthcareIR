@@ -1,8 +1,11 @@
 import os
+import sys
 import json
 import csv
 import math
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import streamlit as st
@@ -12,20 +15,23 @@ import streamlit as st
 # CONFIGURATION
 # ==========================================
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+SRC_DIR = Path(__file__).resolve().parent
+BASE_DIR = SRC_DIR.parent
 
-DATA_DIR = Path(
+DEFAULT_DATA_DIR = Path(
     os.environ.get("IR_DATA_DIR", str(BASE_DIR / "data"))
 )
 
-OUTPUT_DIR = Path(
+DEFAULT_OUTPUT_DIR = Path(
     os.environ.get("IR_OUTPUT_DIR", str(BASE_DIR / "output"))
 )
+
+UPLOAD_ROOT = BASE_DIR / "uploaded_datasets"
 
 st.set_page_config(
     page_title="Healthcare IR",
     layout="centered",
-    initial_sidebar_state="collapsed"
+    initial_sidebar_state="expanded"
 )
 
 
@@ -40,7 +46,7 @@ st.markdown("""
 
 .stApp {
     background-color: #F8FAFC !important;
-    color: #111827 !important;
+    color: #000000 !important;
 }
 
 header[data-testid="stHeader"] {
@@ -57,14 +63,62 @@ header[data-testid="stHeader"] {
     padding-bottom: 3rem;
 }
 
+/* Sidebar */
+
+section[data-testid="stSidebar"] {
+    background-color: #EEF2F7 !important;
+    border-right: 1px solid #E2E8F0 !important;
+}
+
+section[data-testid="stSidebar"] * {
+    color: #000000 !important;
+}
+
+[data-testid="stFileUploader"] section {
+    background-color: #FFFFFF !important;
+    border: 1px dashed #CBD5E1 !important;
+    border-radius: 8px !important;
+}
+
+[data-testid="stFileUploader"] button {
+    background-color: #FFFFFF !important;
+    color: #000000 !important;
+    border: 1px solid #CBD5E1 !important;
+}
+
 /* Text */
 
 h1, h2, h3, h4, p, label {
-    color: #111827 !important;
+    color: #000000 !important;
 }
 
-.stCaption {
-    color: #6B7280 !important;
+.stCaption,
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] * {
+    color: #000000 !important;
+    font-weight: 600 !important;
+}
+
+/* Bold black text for printing */
+
+.stMarkdown p,
+.stMarkdown li,
+.stMarkdown strong,
+label,
+label p,
+[data-testid="stWidgetLabel"] p,
+[data-testid="stMetricLabel"] p,
+[data-testid="stMetricValue"],
+[data-testid="stAlert"] p,
+div[data-testid="stExpander"] summary p,
+button[data-baseweb="tab"] p {
+    color: #000000 !important;
+    font-weight: 600 !important;
+}
+
+h1, h2, h3, h4 {
+    color: #000000 !important;
+    font-weight: 800 !important;
 }
 
 /* Input fields */
@@ -76,23 +130,23 @@ div[data-baseweb="input"] {
 
 div[data-baseweb="input"] input {
     background-color: #FFFFFF !important;
-    color: #111827 !important;
+    color: #000000 !important;
     border: 1px solid #CBD5E1 !important;
     border-radius: 8px !important;
-    -webkit-text-fill-color: #111827 !important;
+    -webkit-text-fill-color: #000000 !important;
 }
 
 div[data-baseweb="input"] input::placeholder {
-    color: #94A3B8 !important;
+    color: #374151 !important;
     opacity: 1 !important;
-    -webkit-text-fill-color: #94A3B8 !important;
+    -webkit-text-fill-color: #374151 !important;
 }
 
 /* Select box */
 
 div[data-baseweb="select"] > div {
     background-color: #FFFFFF !important;
-    color: #111827 !important;
+    color: #000000 !important;
     border-color: #CBD5E1 !important;
 }
 
@@ -100,7 +154,7 @@ div[data-baseweb="popover"],
 div[data-baseweb="popover"] ul,
 div[data-baseweb="popover"] li {
     background-color: #FFFFFF !important;
-    color: #111827 !important;
+    color: #000000 !important;
 }
 
 /* Labels and radio buttons */
@@ -108,11 +162,11 @@ div[data-baseweb="popover"] li {
 .stTextInput label,
 .stSelectbox label,
 .stRadio label {
-    color: #111827 !important;
+    color: #000000 !important;
 }
 
 .stRadio div[role="radiogroup"] label {
-    color: #111827 !important;
+    color: #000000 !important;
 }
 
 /* Buttons */
@@ -125,6 +179,10 @@ div.stFormSubmitButton > button {
     border-radius: 8px !important;
     font-weight: 600 !important;
     padding: 9px 20px !important;
+}
+
+section[data-testid="stSidebar"] div.stButton > button {
+    color: white !important;
 }
 
 div.stButton > button:hover,
@@ -155,7 +213,8 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 [data-testid="stCode"] pre,
 [data-testid="stCode"] code {
     background-color: #F1F5F9 !important;
-    color: #111827 !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
     white-space: pre-wrap !important;
     word-break: break-word !important;
 }
@@ -174,7 +233,7 @@ div[data-testid="stExpander"] details {
 
 div[data-testid="stExpander"] summary {
     background-color: #F8FAFC !important;
-    color: #111827 !important;
+    color: #000000 !important;
 }
 
 div[data-testid="stExpander"] summary:hover {
@@ -183,7 +242,7 @@ div[data-testid="stExpander"] summary:hover {
 
 div[data-testid="stExpander"] [data-testid="stExpanderDetails"] {
     background-color: #F8FAFC !important;
-    color: #111827 !important;
+    color: #000000 !important;
 }
 
 /* Metrics */
@@ -196,7 +255,7 @@ div[data-testid="stExpander"] [data-testid="stExpanderDetails"] {
 
 [data-testid="stMetricLabel"],
 [data-testid="stMetricValue"] {
-    color: #111827 !important;
+    color: #000000 !important;
 }
 
 /* Progress bar */
@@ -212,7 +271,8 @@ div[data-testid="stExpander"] [data-testid="stExpanderDetails"] {
 /* Tabs */
 
 button[data-baseweb="tab"] {
-    color: #475569 !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
 }
 
 button[data-baseweb="tab"][aria-selected="true"] {
@@ -223,7 +283,7 @@ button[data-baseweb="tab"][aria-selected="true"] {
 
 div[data-testid="stAlert"] {
     background-color: #EFF6FF !important;
-    color: #111827 !important;
+    color: #000000 !important;
     border-radius: 8px !important;
 }
 
@@ -263,34 +323,243 @@ def document_sort_key(name):
 
 
 # ==========================================
+# DATASET IMPORT (SIDEBAR)
+# ==========================================
+
+# Active dataset (default = Healthcare dataset)
+
+if "data_dir" not in st.session_state:
+    st.session_state["data_dir"] = str(DEFAULT_DATA_DIR)
+    st.session_state["output_dir"] = str(DEFAULT_OUTPUT_DIR)
+    st.session_state["dataset_label"] = DEFAULT_DATA_DIR.name
+
+if "import_message" not in st.session_state:
+    st.session_state["import_message"] = None
+
+
+def safe_name(name):
+    """Make a folder name safe to use inside output folder names."""
+
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", name).strip("_")
+
+    return cleaned or "dataset"
+
+
+def list_txt_files(folder):
+    """List .txt files (case-insensitive extension) in a folder."""
+
+    folder = Path(folder)
+
+    if not folder.is_dir():
+        return []
+
+    return sorted(
+        [
+            path for path in folder.iterdir()
+            if path.is_file() and path.suffix.lower() == ".txt"
+        ],
+        key=lambda path: document_sort_key(path.stem)
+    )
+
+
+def run_pipeline(data_dir, output_dir):
+    """
+    Run the same PySpark scripts used from the command line
+    on the selected dataset. Results go to a separate output folder.
+    """
+
+    environment = os.environ.copy()
+    environment["IR_DATA_DIR"] = str(data_dir)
+    environment["IR_OUTPUT_DIR"] = str(output_dir)
+
+    logs = []
+
+    for script in ["positional_index.py", "retrieval.py"]:
+
+        process = subprocess.run(
+            [sys.executable, str(SRC_DIR / script)],
+            cwd=str(BASE_DIR),
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=900
+        )
+
+        logs.append(
+            f"$ python src/{script}\n"
+            f"{process.stdout}\n{process.stderr}"
+        )
+
+        if process.returncode != 0:
+            return False, "\n\n".join(logs)
+
+    return True, "\n\n".join(logs)
+
+
+def activate_dataset(data_dir, label):
+    """Process a dataset with PySpark and make it the active one."""
+
+    files = list_txt_files(data_dir)
+
+    if not files:
+        st.session_state["import_message"] = (
+            "error",
+            "No .txt documents were found in that folder."
+        )
+        return
+
+    output_dir = BASE_DIR / f"output_{safe_name(label)}"
+
+    with st.spinner(
+        "Processing dataset with PySpark "
+        "(first run may take a few seconds)..."
+    ):
+        try:
+            ok, logs = run_pipeline(data_dir, output_dir)
+        except subprocess.TimeoutExpired:
+            ok, logs = False, "Processing timed out."
+
+    if ok:
+
+        st.session_state["data_dir"] = str(data_dir)
+        st.session_state["output_dir"] = str(output_dir)
+        st.session_state["dataset_label"] = label
+
+        st.session_state["import_message"] = (
+            "success",
+            f"Dataset '{label}' imported: {len(files)} document(s)."
+        )
+
+        st.cache_data.clear()
+
+    else:
+
+        st.session_state["import_message"] = ("error", logs[-3000:])
+
+
+with st.sidebar:
+
+    st.header("Dataset")
+
+    st.caption(
+        f"Active dataset: **{st.session_state['dataset_label']}**"
+    )
+
+    import_mode = st.radio(
+        "Import method",
+        ["Folder path", "Upload files"]
+    )
+
+    if import_mode == "Folder path":
+
+        folder_input = st.text_input(
+            "Dataset folder path",
+            placeholder=r"C:\Users\HP\HealthcareIR\test_dataset\2. Technology"
+        )
+
+        if st.button("Import and process dataset", key="import_path"):
+
+            folder = Path(folder_input.strip().strip('"'))
+
+            if not folder_input.strip():
+                st.session_state["import_message"] = (
+                    "error", "Enter a folder path."
+                )
+            elif not folder.is_dir():
+                st.session_state["import_message"] = (
+                    "error", f"Folder not found: {folder}"
+                )
+            else:
+                activate_dataset(folder, folder.name)
+
+            st.rerun()
+
+    else:
+
+        uploaded_files = st.file_uploader(
+            "Select .txt documents",
+            type=["txt"],
+            accept_multiple_files=True
+        )
+
+        upload_name = st.text_input(
+            "Dataset name",
+            value="uploaded_dataset"
+        )
+
+        if st.button("Import and process dataset", key="import_upload"):
+
+            if not uploaded_files:
+                st.session_state["import_message"] = (
+                    "error", "Select at least one .txt file."
+                )
+            else:
+                target = UPLOAD_ROOT / safe_name(upload_name)
+
+                if target.exists():
+                    shutil.rmtree(target)
+
+                target.mkdir(parents=True, exist_ok=True)
+
+                for uploaded in uploaded_files:
+
+                    file_name = Path(uploaded.name).stem + ".txt"
+
+                    (target / file_name).write_bytes(uploaded.getvalue())
+
+                activate_dataset(target, safe_name(upload_name))
+
+            st.rerun()
+
+    if st.button("Reset to default dataset", key="reset_default"):
+
+        st.session_state["data_dir"] = str(DEFAULT_DATA_DIR)
+        st.session_state["output_dir"] = str(DEFAULT_OUTPUT_DIR)
+        st.session_state["dataset_label"] = DEFAULT_DATA_DIR.name
+        st.session_state["import_message"] = None
+
+        st.cache_data.clear()
+
+        st.rerun()
+
+    message = st.session_state["import_message"]
+
+    if message:
+
+        kind, text = message
+
+        if kind == "success":
+            st.success(text)
+        else:
+            st.error("Import failed.")
+            st.code(text, language=None)
+
+
+# ==========================================
 # LOAD DATA
 # ==========================================
 
 @st.cache_data
-def load_data():
+def load_data(data_dir, output_dir):
 
     documents = {}
     index = {}
     idf = {}
 
+    data_path = Path(data_dir)
+    output_path = Path(output_dir)
+
     # Load text documents
 
-    if DATA_DIR.exists():
+    for path in list_txt_files(data_path):
 
-        file_paths = sorted(
-            DATA_DIR.glob("*.txt"),
-            key=lambda path: document_sort_key(path.stem)
+        documents[path.stem] = path.read_text(
+            encoding="utf-8-sig"
         )
-
-        for path in file_paths:
-
-            documents[path.stem] = path.read_text(
-                encoding="utf-8"
-            )
 
     # Load positional index
 
-    index_path = OUTPUT_DIR / "positional_index.json"
+    index_path = output_path / "positional_index.json"
 
     if index_path.exists():
 
@@ -299,7 +568,7 @@ def load_data():
 
     # Load IDF values
 
-    statistics_path = OUTPUT_DIR / "term_statistics.csv"
+    statistics_path = output_path / "term_statistics.csv"
 
     if statistics_path.exists():
 
@@ -326,7 +595,10 @@ def load_data():
     return documents, index, idf
 
 
-documents, index, idf = load_data()
+documents, index, idf = load_data(
+    st.session_state["data_dir"],
+    st.session_state["output_dir"]
+)
 
 docs = sorted(
     documents.keys(),
@@ -602,7 +874,14 @@ def display_results(query, matches, label=None):
 st.title("Healthcare Information Retrieval")
 
 st.caption(
-    "Search healthcare documents using term, phrase and Boolean queries."
+    "Search documents using term, phrase and Boolean queries. "
+    "Import any folder of .txt files from the sidebar."
+)
+
+st.caption(
+    f"Active dataset: {st.session_state['dataset_label']} "
+    f"| Documents: {len(documents)} "
+    f"| Unique terms: {len(index)}"
 )
 
 st.divider()
@@ -619,7 +898,8 @@ if not documents:
 if not index:
 
     st.warning(
-        "Positional index not found. Run the project first."
+        "Positional index not found. Run the project first "
+        "or import a dataset from the sidebar."
     )
 
 if not idf:

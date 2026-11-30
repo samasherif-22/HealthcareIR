@@ -1,0 +1,144 @@
+======================================================================
+RETRIEVAL AND RANKING
+Dataset folder: C:\Users\HP\HealthcareIR\uploaded_datasets\uploaded_dataset
+Documents: 2
+======================================================================
+
+1) Term Frequency (TF)
+--------------------------------
+term                  b       d5
+basant                1        0
+care                  0        2
+hant                  1        0
+medical               0        1
+patient               0        3
+research              0        1
+safety                0        1
+
+2) Weighted TF = 1 + log10(TF)
+--------------------------------
+term                  b       d5
+basant           1.0000        0
+care                  0   1.3010
+hant             1.0000        0
+medical               0   1.0000
+patient               0   1.4771
+research              0   1.0000
+safety                0   1.0000
+
+3) Document Frequency (DF) and IDF = log10(N / DF)
+--------------------------------
+term              DF         IDF
+basant             1      0.3010
+care               1      0.3010
+hant               1      0.3010
+medical            1      0.3010
+patient            1      0.3010
+research           1      0.3010
+safety             1      0.3010
+
+4) TF-IDF Matrix
+--------------------------------
+term                  b       d5
+basant           0.3010        0
+care                  0   0.3916
+hant             0.3010        0
+medical               0   0.3010
+patient               0   0.4447
+research              0   0.3010
+safety                0   0.3010
+
+5) Document Vector Lengths
+------------------------
+b                0.4257
+d5               0.7893
+
+6) Normalized TF-IDF Matrix
+--------------------------------
+term                  b       d5
+basant           0.7071        0
+care                  0   0.4962
+hant             0.7071        0
+medical               0   0.3814
+patient               0   0.5634
+research              0   0.3814
+safety                0   0.3814
+
+Check: sum of squares of each normalized column (should be 1):
+b                1.0000
+d5               1.0000
+
+Number of terms: 7
+Total tokens: 10
+
+======================================================================
+TERM QUERIES
+======================================================================
+
+Term Query: patient
+Matching Documents and Positions:
+  d5: [1, 3, 7]
+Query Vector:
+  patient: 1.0000
+Similarity Scores and Ranking:
+  1. d5: 0.5634
+
+Term Query: medical
+Matching Documents and Positions:
+  d5: [5]
+Query Vector:
+  medical: 1.0000
+Similarity Scores and Ranking:
+  1. d5: 0.3814
+
+Term Query: hospital
+Matching Documents and Positions:
+  No matching documents found.
+Query Vector:
+  (no query word exists in the index)
+Similarity Scores and Ranking:
+  No matching documents.
+
+======================================================================
+PHRASE QUERIES
+======================================================================
+
+Phrase Query: "patient care"
+Matching Documents and Starting Positions:
+  d5: [1, 7]
+Query Vector:
+  patient: 0.7071
+  care: 0.7071
+Similarity Scores and Ranking:
+  1. d5: 0.7492
+
+Phrase Query: "medical research"
+Matching Documents and Starting Positions:
+  d5: [5]
+Query Vector:
+  medical: 0.7071
+  research: 0.7071
+Similarity Scores and Ranking:
+  1. d5: 0.5394
+
+======================================================================
+BOOLEAN QUERIES
+======================================================================
+
+Boolean Query: "patient care" AND "medical research"
+Matching Documents: ['d5']
+Query Vector:
+  patient: 0.5000
+  care: 0.5000
+  medical: 0.5000
+  research: 0.5000
+Similarity Scores and Ranking:
+  1. d5: 0.9112
+
+Boolean Query: "patient care" AND NOT "medical research"
+Matching Documents: []
+Query Vector:
+  patient: 0.7071
+  care: 0.7071
+Similarity Scores and Ranking:
+  No matching documents.
